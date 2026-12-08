@@ -1179,6 +1179,17 @@ GT.checkJoin = g => {
   ], () => { g.s.jamie = true; g.sfx('fanfare'); g.redraw(); g.say(`Olaf wipes the Circles board. "Take him. Please. He's drunk the profit since Easter." The road out of the village is west of the green.`); });
 };
 
+// before he joins, anything handed to Jamie that isn't the mead points back at the deal
+GT.meadNudge = (g, a) => {
+  if (g.s.jamie) return undefined;
+  if (g.has('mead')) return `Jamie pushes it back across the table. "I said a MEAD, turnip boy. You've got one right there."`;
+  const turnipy = a && a.obj === 'turnip';
+  if (g.has('turnip')) return turnipy
+    ? `Jamie looks at the turnip. "I'm not eating that raw. Olaf's the one who wants your turnips, for his stew. Swap him it for a horn and bring ME the horn."`
+    : `You haven't got a mead yet. A horn's a penny and you have no pennies. But you have got a turnip, and Olaf's stew is crying out for one. GIVE TURNIP TO OLAF.`;
+  return `You haven't got a mead to give him. A horn's a penny and you have no pennies. Olaf might take something for his stew, though. Something root-shaped, from your turnip patch.`;
+};
+
 R.meadhall = {
   name: 'The Soggy Axe',
   desc: g => `Low beams, a smoky fire, and a floor you stick to. Barrels of mead line the back wall. Behind them stands OLAF THE DAMP, wiping a horn with a cloth that is making it dirtier, beside a cauldron of very thin stew.\n\n` + (g.s.jamie ? `Jamie is on his feet by the door, cracking his knuckles and waiting for you.` : `At the best table by the fire sits JAMIE THE BASTARD, with a Circles board in front of him and a stack of empty horns beside it. Nobody else is sitting near him. Nobody else dares.`) + ` The green is back south.`,
@@ -1228,6 +1239,13 @@ R.meadhall = {
       GT.checkJoin(g);
       return '';
     },
+    // before he joins, anything handed to Jamie that isn't the mead gets pointed back at the deal
+    'give *>jamie': (g, a) => GT.meadNudge(g, a),
+    // "give mead to jamie" with no mead in the bag parses with no object, so it lands here
+    'give *': (g, a) => a.target === 'jamie' || a.tgtP === 'jamie' ? GT.meadNudge(g, a) : undefined,
+    'use mead': g => g.has('mead') ? undefined : `A horn's a penny, and you have no pennies. Olaf will take something for the pot instead. TALK TO OLAF.`,
+    'use *': (g, a) => !g.has('mead') && /mead|drink|horn|ale|beer/.test(a.objP || '') ? `A horn's a penny, and you have no pennies. Olaf will take something for the pot instead. TALK TO OLAF.` : undefined,
+    'use olaf': g => g.has('mead') ? `You've got your horn. Give it to Jamie.` : `You have no pennies. Olaf will take something for the pot instead: GIVE him a turnip.`,
     'play circles': g => {
       if (g.s.jamie || g.f('beat')) return `Jamie puts a hand flat on the board. "No. We don't talk about it. It never happened."`;
       if (!g.f('asked')) return `Jamie doesn't look up. "You don't just sit down at my table, turnip boy. Say hello first."`;
